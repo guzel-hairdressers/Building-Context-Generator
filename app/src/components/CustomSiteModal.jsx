@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useStore } from '../store/useStore';
+import { generateCustomSiteClient } from '../utils/clientSiteGenerator';
 import './CustomSiteModal.css';
 
 // Fix Leaflet marker icon path in bundled Vite app
@@ -389,7 +390,7 @@ export const CustomSiteModal = () => {
     setCustomModalOpen(false);
   };
 
-  // Fetch OpenStreetMap data and generate 3D WebGL context via real-time SSE stream
+  // Fetch OpenStreetMap data and generate 3D WebGL context (local Vite SSE or client-side Overpass fallback/production)
   const handleFetch = async () => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
@@ -398,7 +399,7 @@ export const CustomSiteModal = () => {
     abortControllerRef.current = controller;
 
     setIsFetching(true);
-    setStatusMsg('Connecting to generator engine...');
+    setStatusMsg('Querying OpenStreetMap...');
 
     try {
       const payload = {
@@ -413,63 +414,67 @@ export const CustomSiteModal = () => {
         payload.custom_polygon = drawnPoints;
       }
 
-      const res = await fetch('/api/fetch-custom-site', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify(payload),
-      });
+      if (import.meta.env.DEV) {
+        try {
+          setStatusMsg('Connecting to generator engine...');
+          const res = await fetch('/api/fetch-custom-site', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify(payload),
+          });
 
-      if (res.status === 404 || res.status === 405) {
-        throw new Error('Static browser demo: custom OSM extraction requires running the local Python + Vite server (see README).');
-      }
-      if (!res.ok) {
-        throw new Error(`Server error ${res.status}`);
-      }
+          const contentType = res.headers.get('content-type') || '';
+          if (res.ok && contentType.includes('text/event-stream')) {
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = '';
 
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-      let siteResult = null;
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              buffer += decoder.decode(value, { stream: true });
+              const lines = buffer.split('\n');
+              buffer = lines.pop();
 
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop();
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (trimmed.startsWith('data: ')) {
-            try {
-              const data = JSON.parse(trimmed.slice(6));
-              if (data.type === 'progress' && data.message) {
-                setStatusMsg(data.message);
-              } else if (data.type === 'complete' && data.site) {
-                addCustomSite(data.site);
-                setIsFetching(false);
-                setStatusMsg('');
-                abortControllerRef.current = null;
-                setCustomModalOpen(false);
-                return;
-              } else if (data.type === 'error') {
-                throw new Error(data.error || 'Failed to generate site context');
-              }
-            } catch (e) {
-              if (e.message && !e.message.includes('Unexpected end of JSON')) {
-                throw e;
+              for (const line of lines) {
+                const trimmed = line.trim();
+                if (trimmed.startsWith('data: ')) {
+                  try {
+                    const data = JSON.parse(trimmed.slice(6));
+                    if (data.type === 'progress' && data.message) {
+                      setStatusMsg(data.message);
+                    } else if (data.type === 'complete' && data.site) {
+                      addCustomSite(data.site);
+                      setIsFetching(false);
+                      setStatusMsg('');
+                      abortControllerRef.current = null;
+                      setCustomModalOpen(false);
+                      return;
+                    } else if (data.type === 'error') {
+                      throw new Error(data.error || 'Failed to generate site context');
+                    }
+                  } catch (e) {
+                    if (e.message && !e.message.includes('Unexpected end of JSON')) {
+                      throw e;
+                    }
+                  }
+                }
               }
             }
           }
+        } catch (devErr) {
+          if (devErr.name === 'AbortError') throw devErr;
+          // Fall through to pure client-side Overpass generation
         }
       }
 
-      if (!siteResult) {
-        throw new Error('Process ended without site data');
-      }
+      const site = await generateCustomSiteClient(payload, {
+        signal: controller.signal,
+        onProgress: (msg) => setStatusMsg(msg),
+      });
 
-      addCustomSite(siteResult);
+      addCustomSite(site);
       setIsFetching(false);
       setStatusMsg('');
       abortControllerRef.current = null;

@@ -8,7 +8,7 @@
 
 ## Interactive Demo
 
-Browse 1,500+ pre-extracted urban parcels across eight cities, filter by city, site area tier (`XS`–`XL`), or surrounding building height, toggle Axonometric/Perspective cameras, and inspect custom OSM map locations locally:
+Browse 1,500+ pre-extracted urban parcels across eight cities, filter by city, site area tier (`XS`–`XL`), or surrounding building height, toggle Axonometric/Perspective cameras, and extract live 3D OSM contexts or draw custom parcels anywhere on the globe directly in the browser:
 
 ![Building Context Generator browser explorer walkthrough](assets/context-generator-demo.gif)
 

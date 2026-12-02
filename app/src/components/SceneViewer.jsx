@@ -7,10 +7,12 @@ export const SceneViewer = () => {
 
   const site = filteredSites[activeSiteIndex];
 
-  // Resolve exact file path safely from site.render_html or site.site_id
+  // Resolve exact file path or Blob/HTTP URL safely from site.render_html or site.site_id
   const targetSrc = site
     ? site.render_html
-      ? `.${site.render_html.startsWith('/') ? '' : '/'}${site.render_html}`
+      ? /^(blob:|https?:|data:)/.test(site.render_html)
+        ? site.render_html
+        : `.${site.render_html.startsWith('/') ? '' : '/'}${site.render_html}`
       : `./sites/${site.site_id}.html`
     : null;
 

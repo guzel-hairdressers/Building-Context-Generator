@@ -54,7 +54,18 @@ const DEFAULT_FILTERS = {
 // Helper: Pure client-side site filtering
 export function filterSitesList(allSites, filters) {
   if (!Array.isArray(allSites)) return [];
+  const isDefaultFilters =
+    filters.city === 'ALL' &&
+    filters.activeTier === 'ANY' &&
+    filters.minArea === 150 &&
+    filters.maxArea === 10000 &&
+    filters.minHeight === 10 &&
+    filters.maxHeight === 300;
+
   return allSites.filter((site) => {
+    // Always keep newly generated in-browser custom sites visible under default filters
+    if (site.is_client_only && isDefaultFilters) return true;
+
     // City Filter
     if (filters.city !== 'ALL') {
       const cityMatches = site.city_code === filters.city;
@@ -130,8 +141,15 @@ export const useStore = create((set, get) => ({
     });
   },
 
-  // Delete custom site from state and persistently remove from backend JSON dataset (Atomic)
+  // Delete custom site from state and persistently remove from backend JSON dataset when running locally
   deleteCustomSite: async (siteId) => {
+    const target = get().allSites.find((s) => s.site_id === siteId);
+    if (target?.render_html?.startsWith('blob:')) {
+      try {
+        URL.revokeObjectURL(target.render_html);
+      } catch {}
+    }
+
     set((state) => {
       const newAllSites = state.allSites.filter((s) => s.site_id !== siteId);
       const newFiltered = filterSitesList(newAllSites, state.filters);
@@ -142,14 +160,16 @@ export const useStore = create((set, get) => ({
       };
     });
 
-    try {
-      await fetch('/api/delete-custom-site', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ site_id: siteId }),
-      });
-    } catch (err) {
-      console.error('Failed to persistently delete custom site:', err);
+    if (import.meta.env.DEV && !target?.is_client_only) {
+      try {
+        await fetch('/api/delete-custom-site', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ site_id: siteId }),
+        });
+      } catch (err) {
+        console.error('Failed to persistently delete custom site:', err);
+      }
     }
   },
 

@@ -180,9 +180,25 @@ const fetchPlugin = () => ({
   },
 });
 
+const rewriteStaticSiteImportmaps = () => ({
+  name: 'rewrite-static-site-importmaps',
+  closeBundle() {
+    const sitesOutDir = path.resolve(__dirname, 'dist/sites');
+    if (!fs.existsSync(sitesOutDir)) return;
+    for (const file of fs.readdirSync(sitesOutDir)) {
+      if (!file.endsWith('.html')) continue;
+      const fullPath = path.join(sitesOutDir, file);
+      const orig = fs.readFileSync(fullPath, 'utf8');
+      if (orig.includes('"/vendor/three/')) {
+        fs.writeFileSync(fullPath, orig.replaceAll('"/vendor/three/', '"../vendor/three/'), 'utf8');
+      }
+    }
+  },
+});
+
 export default defineConfig({
   base: './',
-  plugins: [react(), fetchPlugin()],
+  plugins: [react(), fetchPlugin(), rewriteStaticSiteImportmaps()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
