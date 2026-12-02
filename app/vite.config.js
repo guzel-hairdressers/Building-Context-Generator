@@ -181,6 +181,7 @@ const fetchPlugin = () => ({
 });
 
 export default defineConfig({
+  base: './',
   plugins: [react(), fetchPlugin()],
   resolve: {
     alias: {

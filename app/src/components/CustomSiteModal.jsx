@@ -420,6 +420,9 @@ export const CustomSiteModal = () => {
         body: JSON.stringify(payload),
       });
 
+      if (res.status === 404 || res.status === 405) {
+        throw new Error('Static browser demo: custom OSM extraction requires running the local Python + Vite server (see README).');
+      }
       if (!res.ok) {
         throw new Error(`Server error ${res.status}`);
       }

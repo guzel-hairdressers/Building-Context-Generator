@@ -49,12 +49,12 @@ export function App() {
 
   useEffect(() => {
     Promise.all([
-      fetch('/data/master_urban_dataset.json').then((r) => (r.ok ? r.json() : [])).catch(() => []),
-      fetch('/data/custom_sites_dataset.json').then((r) => (r.ok ? r.json() : [])).catch(() => []),
+      fetch('./data/master_urban_dataset.json').then((r) => (r.ok ? r.json() : [])).catch(() => []),
+      fetch('./data/custom_sites_dataset.json').then((r) => (r.ok ? r.json() : [])).catch(() => []),
     ]).then(([masterData, customData]) => {
       const masterArr = Array.isArray(masterData) ? masterData : [];
       const customArr = Array.isArray(customData) ? customData : [];
-      setDataset([...customArr, ...masterArr]);
+      setDataset([...masterArr, ...customArr]);
     });
   }, [setDataset]);
 

@@ -10,8 +10,8 @@ export const SceneViewer = () => {
   // Resolve exact file path safely from site.render_html or site.site_id
   const targetSrc = site
     ? site.render_html
-      ? site.render_html.startsWith('/') ? site.render_html : '/' + site.render_html
-      : `/sites/${site.site_id}.html`
+      ? `.${site.render_html.startsWith('/') ? '' : '/'}${site.render_html}`
+      : `./sites/${site.site_id}.html`
     : null;
 
   if (!site || !targetSrc) {

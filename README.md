@@ -1,6 +1,16 @@
-# Context Generator
+# Building Context Generator
 
-**Context Generator** is a Python and WebGL engine for 3D urban context extraction, parametric parcel generation, and interactive site visualization. It queries real-world urban context scenes from OpenStreetMap (OSM) via parallel spatial Overpass mirrors across global typologies, computes 2D/3D polygon setback envelopes, and renders high-performance interactive 3D WebGL scenes.
+**Building Context Generator** is a Python and WebGL engine for 3D urban context extraction, parametric parcel generation, and interactive site visualization. It queries real-world urban context scenes from OpenStreetMap (OSM) via parallel spatial Overpass mirrors across global typologies, computes 2D/3D polygon setback envelopes, and renders high-performance interactive 3D WebGL scenes.
+
+**[Try the Live Interactive Browser Demo](https://guzel-hairdressers.github.io/Building-Context-Generator/)**
+
+---
+
+## Interactive Demo
+
+Browse 1,500+ pre-extracted urban parcels across eight cities, filter by city, site area tier (`XS`–`XL`), or surrounding building height, toggle Axonometric/Perspective cameras, and inspect custom OSM map locations locally:
+
+![Building Context Generator browser explorer walkthrough](assets/context-generator-demo.gif)
 
 ---
 
