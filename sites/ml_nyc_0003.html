@@ -81,6 +81,16 @@
   }
   canvas { display: block; }
 </style>
+<style id="bcg-mobile-css">
+  canvas { touch-action: none; }
+  @media (max-width: 640px) {
+    #controls-bar { top: 10px !important; right: 10px !important; gap: 4px !important; padding: 3px !important; border-radius: 8px !important; }
+    .toggle-btn { padding: 6px 9px !important; font-size: 11px !important; }
+    #gizmo-container { top: 48px !important; right: 8px !important; width: 84px !important; height: 84px !important; }
+    #gizmo-container canvas { width: 84px !important; height: 84px !important; }
+    #tooltip { display: none !important; }
+  }
+</style>
 </head>
 <body>
 
@@ -672,8 +682,8 @@ function drawGizmo() {
 // Handle Gizmo Mouse Clicks on Nodes (Works 100% in Perspective AND Axonometric)
 gizmoCanvas.addEventListener('click', (e) => {
   const rect = gizmoCanvas.getBoundingClientRect();
-  const mx = (e.clientX - rect.left) * 2;
-  const my = (e.clientY - rect.top) * 2;
+  const mx = (e.clientX - rect.left) * (gizmoCanvas.width / (rect.width || 120));
+  const my = (e.clientY - rect.top) * (gizmoCanvas.height / (rect.height || 120));
 
   // Check hit from front to back
   const clickable = [...gizmoRenderNodes].reverse();
