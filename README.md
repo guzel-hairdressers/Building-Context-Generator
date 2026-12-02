@@ -1,72 +1,83 @@
 # Building Context Generator
 
-**Building Context Generator** is a Python and WebGL engine for 3D urban context extraction, parametric parcel generation, and interactive site visualization. It queries real-world urban context scenes from OpenStreetMap (OSM) via parallel spatial Overpass mirrors across global typologies, computes 2D/3D polygon setback envelopes, and renders high-performance interactive 3D WebGL scenes.
+**Building Context Generator** is a zero-install WebGL extractor and Python/CLI toolkit for pulling real-world OpenStreetMap urban building footprints, heights, setbacks, and road networks into architectural CAD, BIM, and simulation workflows (**Rhino**, **Blender**, **Grasshopper**, **Ladybug**, **Python/ML**).
 
-**[Try the Live Interactive Browser Demo](https://guzel-hairdressers.github.io/Building-Context-Generator/)**
+**[Open Live Tool & 3D Exporter](https://guzel-hairdressers.github.io/Building-Context-Generator/)** · **[GitHub Repository](https://github.com/guzel-hairdressers/Building-Context-Generator)**
 
 ---
 
-## Interactive Demo
+## What You Can Do With It
 
-Browse 1,500+ pre-extracted urban parcels across eight cities, filter by city, site area tier (`XS`–`XL`), or surrounding building height, toggle Axonometric/Perspective cameras, and extract live 3D OSM contexts or draw custom parcels anywhere on the globe directly in the browser:
+1. **In-Browser Global OSM Extraction & 1-Click 3D Export**:
+   - Browse 1,541 pre-extracted parcels across 8 cities (Barcelona, Paris, NYC, Tokyo, London, Chicago, Hong Kong, Singapore) OR click **Custom Site** to pick any coordinate on Earth or draw your own parcel polygon.
+   - Download any site directly from the top-left info card in **`.OBJ`** (grouped `SiteParcel`, `ContextBuildings`, `Roads` in meters Z-up for Rhino/Blender/SketchUp), **`.GLB`** (binary glTF), or **`.JSON`** (clean 2D footprints, heights, road outlines, FAR/height metrics for Grasshopper/Python).
+   - Works on both desktop and mobile browsers (touch-friendly 3D orbit, collapsible info drawer, mobile filter sheet, full-screen map picker).
 
 ![Building Context Generator browser explorer walkthrough](assets/context-generator-demo.gif)
 
 ---
 
-## Key Features
+## Integrations
 
-1. **OSM Urban Context Fetcher (`fetch_custom_site.py`, `fetch_all_osm.py`)**:
-   - Queries OpenStreetMap via parallel Overpass server mirrors for 3D building footprints, heights, levels, and road polylines.
-   - Extracts context patches centered on target coordinates or user-selected map locations.
-   - Computes smart site boundary geometries with sharp mitre yard setbacks, dual-side road curb offsets, and neighbor building footprint subtraction.
+### 1. Shareable Deep Links & `<iframe>` Embed Mode (Zero Backend)
 
-2. **Global City Typology Presets**:
-   - **Strict Grid / Orthogonal**:
-     - `nyc_midtown`: Manhattan NYC (Superhigh density towers on strict rectangular grid).
-     - `barcelona_eixample`: Barcelona (Mid/High density octagonal street blocks).
-     - `chicago_loop`: Chicago (High density rectangular grid).
-   - **Organic / Relaxed / Natural Layouts**:
-     - `tokyo_shinjuku`: Tokyo (High density organic road networks & irregular blocks).
-     - `london_city`: London (High density medieval/organic layout in City of London).
-     - `hongkong_central`: Hong Kong (Extreme superhigh density constrained organic layout).
+Link directly to any preset parcel or extract live OpenStreetMap coordinates on load via URL query parameters:
 
-3. **Procedural Synthetic Context Generator (`procedural_generator.py`)**:
-   - Synthesizes 3D contexts on demand using density profiles (`mid_density`, `high_density`, `superhigh_density`).
-   - Configurable grid typologies (`strict_grid`, `organic`, `superhigh_tower`).
+- Preset site link:
+  `https://guzel-hairdressers.github.io/Building-Context-Generator/?site=l_bcn_0074`
+- Live coordinate extraction link:
+  `https://guzel-hairdressers.github.io/Building-Context-Generator/?lat=35.659495&lon=139.700498&name=Shibuya`
+- Minimal embeddable `<iframe>` for portfolios, wikis, or notebooks (`?embed=1` hides chrome bars while keeping 3D orbit and exports):
+  ```html
+  <iframe
+    src="https://guzel-hairdressers.github.io/Building-Context-Generator/?lat=48.853054&lon=2.350066&name=Paris&embed=1"
+    width="100%"
+    height="520"
+    style="border: 1px solid #cbd5e1; border-radius: 12px;"
+  ></iframe>
+  ```
 
-4. **3D Metrics & Interactive WebGL Viewer (`geometry_3d.py`, `visualizer.py`)**:
-   - Computes Site Area (m²), Floor Area Ratio (FAR), Ground Coverage Ratio (GCR), and Avg/Max Height metrics.
-   - Generates interactive 3D WebGL preview pages in browser with flat architectural polygon shading, soft directional shadows, and interactive axonometric/perspective cameras.
+### 2. Python Library & `bcg` CLI (Simulation, Rhino/Grasshopper & ML)
 
-5. **Multi-Format 3D Simulation Exporters (`exporter.py`, `blender_bridge.py`)**:
-   - Exports standard 3D Wavefront `.obj` files for Radiance, Ladybug, PySolar, Rhinoceros/Grasshopper, EnergyPlus, and CFD solvers.
-   - Saves structured `.json` dataset files.
-   - Includes `blender_bridge.py` for 1-click loading into Blender with sun lights & materials.
+Install directly from GitHub:
+
+```bash
+pip install git+https://github.com/guzel-hairdressers/Building-Context-Generator.git
+```
+
+**1-line CLI export** (writes Z-up metric `.obj`, `.glb`, `.json`, or standalone `.html`):
+
+```bash
+bcg extract --query "Shibuya Scramble Crossing, Tokyo" --out ./shibuya --format obj,glb,json
+bcg extract --lat 48.853054 --lon 2.350066 --name "Paris" --out ./paris --format obj,json
+```
+
+**Python API**:
+
+```python
+from building_context_generator import extract_site
+
+site = extract_site(lat=48.853054, lon=2.350066, name="Paris")
+site.to_obj("paris_context.obj")   # Rhino / Blender / EnergyPlus / CFD
+site.to_glb("paris_context.glb")   # Blender / Three.js / WebXR
+site.to_json("paris_context.json") # Grasshopper / Python pipelines
+print(site.metrics)
+```
+
+### 3. Rhino, Blender & Grasshopper
+
+- **Rhino / SketchUp**: Import downloaded `.obj` directly (units are meters, Z-up, centered at `(0, 0, 0)`, split into `SiteParcel`, `ContextBuildings`, and `Roads`).
+- **Blender**: Import `.glb` or `.obj`, or run `blender --background --python blender_bridge.py -- paris_context.json` to set up materials and directional sun lighting automatically.
+- **Grasshopper / Python**: Consume `.json` directly via `building-context-generator/v1` schema (`site_boundary.vertices_2d`, `context_buildings[].vertices_2d` + `height`, `road_outlines`, `metrics`).
 
 ---
 
-## Quick Start Guide
+## Local Development
 
-### 1. Install Dependencies
 ```bash
-pip install -r requirements.txt
+pip install -e .
 cd app && npm install
-```
-
-### 2. Run Interactive Web Application
-```bash
-cd app
 npm run dev
 ```
+
 Open `http://localhost:5173` in your browser.
-
-### 3. Fetch Custom Site via CLI
-```bash
-python fetch_custom_site.py --lat 48.8566 --lon 2.3522 --name "Paris Site" --road-setback 2.0 --building-setback 3.0
-```
-
-### 4. Fetch Global City Portfolio
-```bash
-python fetch_all_osm.py
-```

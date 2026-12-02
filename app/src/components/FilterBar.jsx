@@ -7,12 +7,33 @@ export const FilterBar = () => {
   const selectTier = useStore((s) => s.selectTier);
   const resetFilters = useStore((s) => s.resetFilters);
   const setCustomModalOpen = useStore((s) => s.setCustomModalOpen);
+  const mobileFiltersOpen = useStore((s) => s.mobileFiltersOpen);
+  const setMobileFiltersOpen = useStore((s) => s.setMobileFiltersOpen);
 
   const minPercent = areaToPercent(filters.minArea);
   const maxPercent = areaToPercent(filters.maxArea);
 
   return (
-    <div id="filter-bar" className="glass-bar wide-bar">
+    <>
+      {mobileFiltersOpen && (
+        <div
+          className="mobile-filter-backdrop"
+          onClick={() => setMobileFiltersOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+      <div id="filter-bar" className={`glass-bar wide-bar ${mobileFiltersOpen ? 'mobile-open' : ''}`}>
+        <div className="mobile-filter-header">
+          <span>Filter Sites</span>
+          <button
+            type="button"
+            className="btn-close-filter-mobile"
+            onClick={() => setMobileFiltersOpen(false)}
+            aria-label="Close filters"
+          >
+            &times;
+          </button>
+        </div>
       
       {/* 1. City Section (Far Left, ALL preselected by default) */}
       <div className="filter-group compact">
@@ -122,7 +143,10 @@ export const FilterBar = () => {
       <div className="filter-action-stack">
         <button
           className="btn-action-stacked"
-          onClick={() => setCustomModalOpen(true)}
+          onClick={() => {
+            setMobileFiltersOpen(false);
+            setCustomModalOpen(true);
+          }}
           title="Fetch & Choose Custom Global Site Location"
         >
           Custom Site
@@ -136,6 +160,7 @@ export const FilterBar = () => {
         </button>
       </div>
 
-    </div>
+      </div>
+    </>
   );
 };

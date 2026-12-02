@@ -1062,7 +1062,24 @@ function generateArchitecturalThreeJsHtml(sceneData) {
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
     line-height: 1.6;
   }
-  canvas { display: block; }
+  canvas { display: block; touch-action: none; }
+  @media (max-width: 640px) {
+    #controls-bar {
+      top: 10px; right: 10px; gap: 4px; padding: 3px; border-radius: 8px;
+    }
+    .toggle-btn {
+      padding: 6px 9px; font-size: 11px;
+    }
+    #gizmo-container {
+      top: 48px; right: 8px; width: 84px; height: 84px;
+    }
+    #gizmo-container canvas {
+      width: 84px !important; height: 84px !important;
+    }
+    #tooltip {
+      display: none !important;
+    }
+  }
 </style>
 </head>
 <body>
@@ -1584,13 +1601,15 @@ function drawGizmo() {
 
 gizmoCanvas.addEventListener('click', (e) => {
   const rect = gizmoCanvas.getBoundingClientRect();
-  const mx = (e.clientX - rect.left) * 2;
-  const my = (e.clientY - rect.top) * 2;
+  const scaleX = rect.width ? gizmoCanvas.width / rect.width : 2;
+  const scaleY = rect.height ? gizmoCanvas.height / rect.height : 2;
+  const mx = (e.clientX - rect.left) * scaleX;
+  const my = (e.clientY - rect.top) * scaleY;
 
   const clickable = [...gizmoRenderNodes].reverse();
   for (const node of clickable) {
     const dist = Math.hypot(mx - node.px, my - node.py);
-    const radius = node.isNeg ? 12 : 18;
+    const radius = node.isNeg ? 14 : 20;
     if (dist <= radius) {
       snapToView(node.dir[0], node.dir[1], node.dir[2]);
       break;
@@ -1824,6 +1843,7 @@ export async function generateCustomSiteClient(payload, { signal, onProgress } =
   const siteBox = siteOpen.length >= 3 ? ringBBox(siteOpen) : null;
 
   const buildingMeshes = [];
+  const rawBuildings = [];
   for (const b of shiftedBldgs) {
     const h = Math.max(4.0, Number(b.height ?? b.height_m ?? 18.0));
     const outerVerts = b.vertices_2d || b.vertices || [];
@@ -1849,13 +1869,24 @@ export async function generateCustomSiteClient(payload, { signal, onProgress } =
     if (!mesh) continue;
 
     const centeredVerts = mesh.vertices.map(([vx, vy, vz]) => [round3(vx - cx), round3(vy - cy), vz]);
+    const bFloors = Math.max(1, Math.round(h / 3.5));
+    const bUse = parseBuildingFunction(b.tags, h);
     buildingMeshes.push({
       vertices: centeredVerts,
       faces: mesh.faces,
       height: Math.round(h * 10) / 10,
       area: bArea,
-      floors: Math.max(1, Math.round(h / 3.5)),
-      use: parseBuildingFunction(b.tags, h),
+      floors: bFloors,
+      use: bUse,
+    });
+    const fpOpen = ensureRingOrientation(clippedPoly[0], true).map(([px, py]) => [round2(px - cx), round2(py - cy)]);
+    rawBuildings.push({
+      id: b.id,
+      vertices_2d: fpOpen,
+      height: Math.round(h * 10) / 10,
+      area: bArea,
+      floors: bFloors,
+      use: bUse,
     });
   }
 
@@ -1953,5 +1984,9 @@ export async function generateCustomSiteClient(payload, { signal, onProgress } =
     building_count: buildingMeshes.length,
     far: metrics.floor_area_ratio,
     render_html: blobUrl,
+    scene_data: sceneData,
+    raw_buildings: rawBuildings,
   };
 }
+
+export const extractUrbanContext = generateCustomSiteClient;

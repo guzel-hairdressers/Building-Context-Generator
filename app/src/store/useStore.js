@@ -103,6 +103,12 @@ export const useStore = create((set, get) => ({
   customModalOpen: false,
   setCustomModalOpen: (open) => set({ customModalOpen: open }),
 
+  mobileFiltersOpen: false,
+  setMobileFiltersOpen: (open) => set({ mobileFiltersOpen: open }),
+
+  urlLoadingMessage: '',
+  setUrlLoadingMessage: (msg) => set({ urlLoadingMessage: msg }),
+
   // Set initial loaded dataset (Atomic)
   setDataset: (sites) => {
     set((state) => {
@@ -113,6 +119,29 @@ export const useStore = create((set, get) => ({
         activeSiteIndex: Math.min(state.activeSiteIndex, Math.max(0, filtered.length - 1)),
       };
     });
+  },
+
+  selectSiteById: (siteId) => {
+    if (!siteId) return false;
+    const state = get();
+    const exists = state.allSites.some((s) => s.site_id === siteId);
+    if (!exists) return false;
+
+    const inFiltered = state.filteredSites.findIndex((s) => s.site_id === siteId);
+    if (inFiltered !== -1) {
+      set({ activeSiteIndex: inFiltered });
+      return true;
+    }
+
+    const resetF = { ...DEFAULT_FILTERS };
+    const newFiltered = filterSitesList(state.allSites, resetF);
+    const idx = newFiltered.findIndex((s) => s.site_id === siteId);
+    set({
+      filters: resetF,
+      filteredSites: newFiltered,
+      activeSiteIndex: idx !== -1 ? idx : 0,
+    });
+    return true;
   },
 
   // Add newly harvested custom site to state and immediately activate it (Atomic)

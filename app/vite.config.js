@@ -180,6 +180,18 @@ const fetchPlugin = () => ({
   },
 });
 
+const MOBILE_VIEWER_STYLE = `<style id="bcg-mobile-css">
+  canvas { touch-action: none; }
+  @media (max-width: 640px) {
+    #controls-bar { top: 10px !important; right: 10px !important; gap: 4px !important; padding: 3px !important; border-radius: 8px !important; }
+    .toggle-btn { padding: 6px 9px !important; font-size: 11px !important; }
+    #gizmo-container { top: 48px !important; right: 8px !important; width: 84px !important; height: 84px !important; }
+    #gizmo-container canvas { width: 84px !important; height: 84px !important; }
+    #tooltip { display: none !important; }
+  }
+</style>
+</head>`;
+
 const rewriteStaticSiteImportmaps = () => ({
   name: 'rewrite-static-site-importmaps',
   closeBundle() {
@@ -188,9 +200,25 @@ const rewriteStaticSiteImportmaps = () => ({
     for (const file of fs.readdirSync(sitesOutDir)) {
       if (!file.endsWith('.html')) continue;
       const fullPath = path.join(sitesOutDir, file);
-      const orig = fs.readFileSync(fullPath, 'utf8');
-      if (orig.includes('"/vendor/three/')) {
-        fs.writeFileSync(fullPath, orig.replaceAll('"/vendor/three/', '"../vendor/three/'), 'utf8');
+      let content = fs.readFileSync(fullPath, 'utf8');
+      let changed = false;
+      if (content.includes('"/vendor/three/')) {
+        content = content.replaceAll('"/vendor/three/', '"../vendor/three/');
+        changed = true;
+      }
+      if (!content.includes('id="bcg-mobile-css"') && content.includes('</head>')) {
+        content = content.replace('</head>', MOBILE_VIEWER_STYLE);
+        changed = true;
+      }
+      if (content.includes('const mx = (e.clientX - rect.left) * 2;')) {
+        content = content.replace(
+          'const mx = (e.clientX - rect.left) * 2;\n  const my = (e.clientY - rect.top) * 2;',
+          'const mx = (e.clientX - rect.left) * (gizmoCanvas.width / (rect.width || 120));\n  const my = (e.clientY - rect.top) * (gizmoCanvas.height / (rect.height || 120));'
+        );
+        changed = true;
+      }
+      if (changed) {
+        fs.writeFileSync(fullPath, content, 'utf8');
       }
     }
   },

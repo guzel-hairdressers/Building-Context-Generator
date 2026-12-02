@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "building-context-generator"
+version = "0.2.0"
+description = "OpenStreetMap 3D urban building context extractor for Rhino, Blender, Grasshopper, WebGL, and ML pipelines."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+  "numpy>=1.20.0",
+  "shapely>=2.0.0",
+  "trimesh>=3.15.0",
+  "requests>=2.25.0",
+]
+
+[project.optional-dependencies]
+full = [
+  "osmnx>=2.0.0",
+  "geopandas>=1.0.0",
+  "plotly>=5.0.0",
+  "matplotlib>=3.5.0",
+  "scipy>=1.7.0",
+]
+
+[project.scripts]
+bcg = "building_context_generator.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["building_context_generator*"]

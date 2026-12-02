@@ -3,16 +3,20 @@ import { useStore } from '../store/useStore';
 
 export const CarouselNav = () => {
   const navigateCarousel = useStore((s) => s.navigateCarousel);
+  const customModalOpen = useStore((s) => s.customModalOpen);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
+      if (customModalOpen) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key === 'ArrowLeft') navigateCarousel(-1);
       if (e.key === 'ArrowRight') navigateCarousel(1);
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [navigateCarousel]);
+  }, [navigateCarousel, customModalOpen]);
 
   return (
     <>
