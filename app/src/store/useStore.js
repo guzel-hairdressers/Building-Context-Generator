@@ -103,9 +103,6 @@ export const useStore = create((set, get) => ({
   customModalOpen: false,
   setCustomModalOpen: (open) => set({ customModalOpen: open }),
 
-  mobileFiltersOpen: false,
-  setMobileFiltersOpen: (open) => set({ mobileFiltersOpen: open }),
-
   urlLoadingMessage: '',
   setUrlLoadingMessage: (msg) => set({ urlLoadingMessage: msg }),
 

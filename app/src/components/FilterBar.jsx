@@ -7,44 +7,23 @@ export const FilterBar = () => {
   const selectTier = useStore((s) => s.selectTier);
   const resetFilters = useStore((s) => s.resetFilters);
   const setCustomModalOpen = useStore((s) => s.setCustomModalOpen);
-  const mobileFiltersOpen = useStore((s) => s.mobileFiltersOpen);
-  const setMobileFiltersOpen = useStore((s) => s.setMobileFiltersOpen);
 
   const minPercent = areaToPercent(filters.minArea);
   const maxPercent = areaToPercent(filters.maxArea);
 
   return (
-    <>
-      {mobileFiltersOpen && (
-        <div
-          className="mobile-filter-backdrop"
-          onClick={() => setMobileFiltersOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-      <div id="filter-bar" className={`glass-bar wide-bar ${mobileFiltersOpen ? 'mobile-open' : ''}`}>
-        <div className="mobile-filter-header">
-          <span>Filter Sites</span>
-          <button
-            type="button"
-            className="btn-close-filter-mobile"
-            onClick={() => setMobileFiltersOpen(false)}
-            aria-label="Close filters"
-          >
-            &times;
-          </button>
-        </div>
-      
+    <div id="filter-bar" className="glass-bar wide-bar">
       {/* 1. City Section (Far Left, ALL preselected by default) */}
-      <div className="filter-group compact">
-        <span className="group-title baseline-title">City</span>
+      <div className="filter-group compact filter-city">
+        <span className="group-title baseline-title city-label">City</span>
         <select
           id="select-city"
+          aria-label="City"
           className="custom-select"
           value={filters.city}
           onChange={(e) => setFilter('city', e.target.value)}
         >
-          <option value="ALL">Any</option>
+          <option value="ALL">All Cities</option>
           <option value="prs">Paris</option>
           <option value="nyc">NYC</option>
           <option value="tokyo">Tokyo</option>
@@ -56,21 +35,26 @@ export const FilterBar = () => {
         </select>
       </div>
 
-      {/* 2. Site Area Section (Center, 5 Equal Tier Segments + ANY option) */}
-      <div className="filter-group flex-grow">
-        <div className="group-header">
+      {/* 2. Size Tier Presets (Above Site Area slider on desktop; top-center row on mobile) */}
+      <div className="filter-tiers">
+        <div className="tier-buttons right-aligned">
+          {['ANY', 'XS', 'S', 'M', 'L', 'XL'].map((t) => (
+            <button
+              key={t}
+              className={`tier-btn ${filters.activeTier === t ? 'active' : ''}`}
+              onClick={() => selectTier(t)}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 3. Site Area Slider Block */}
+      <div className="filter-group flex-grow filter-area-block">
+        <div className="group-header slider-head-row">
           <span className="group-title baseline-title">Site Area</span>
-          <div className="tier-buttons right-aligned">
-            {['ANY', 'XS', 'S', 'M', 'L', 'XL'].map((t) => (
-              <button
-                key={t}
-                className={`tier-btn ${filters.activeTier === t ? 'active' : ''}`}
-                onClick={() => selectTier(t)}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
+          <span className="range-values-inline">{filters.minArea}-{filters.maxArea} m²</span>
         </div>
 
         <div className="dual-range-container">
@@ -80,6 +64,7 @@ export const FilterBar = () => {
             max="100"
             step="0.2"
             value={minPercent}
+            aria-label="Minimum site area"
             onChange={(e) => {
               const valPercent = parseFloat(e.target.value);
               const newMin = percentToArea(valPercent);
@@ -92,6 +77,7 @@ export const FilterBar = () => {
             max="100"
             step="0.2"
             value={maxPercent}
+            aria-label="Maximum site area"
             onChange={(e) => {
               const valPercent = parseFloat(e.target.value);
               const newMax = percentToArea(valPercent);
@@ -101,16 +87,16 @@ export const FilterBar = () => {
           <div className="range-track"></div>
         </div>
 
-        {/* Numerical Range Readout BELOW Slider */}
         <div className="range-values-below">
           {filters.minArea} m² - {filters.maxArea} m²
         </div>
       </div>
 
-      {/* 3. Context Height Section (Right, Numbers Below Slider) */}
-      <div className="filter-group flex-grow">
-        <div className="group-header">
+      {/* 4. Context Height Slider Block */}
+      <div className="filter-group flex-grow filter-height-block">
+        <div className="group-header slider-head-row">
           <span className="group-title baseline-title">Context Height</span>
+          <span className="range-values-inline">{filters.minHeight}-{filters.maxHeight}m</span>
         </div>
 
         <div className="dual-range-container">
@@ -120,7 +106,8 @@ export const FilterBar = () => {
             max="300"
             step="5"
             value={filters.minHeight}
-            onChange={(e) => setFilter('minHeight', Math.min(parseInt(e.target.value), filters.maxHeight))}
+            aria-label="Minimum context height"
+            onChange={(e) => setFilter('minHeight', Math.min(parseInt(e.target.value, 10), filters.maxHeight))}
           />
           <input
             type="range"
@@ -128,25 +115,22 @@ export const FilterBar = () => {
             max="300"
             step="5"
             value={filters.maxHeight}
-            onChange={(e) => setFilter('maxHeight', Math.max(parseInt(e.target.value), filters.minHeight))}
+            aria-label="Maximum context height"
+            onChange={(e) => setFilter('maxHeight', Math.max(parseInt(e.target.value, 10), filters.minHeight))}
           />
           <div className="range-track"></div>
         </div>
 
-        {/* Numerical Height Readout BELOW Slider */}
         <div className="range-values-below">
           {filters.minHeight}m - {filters.maxHeight}m
         </div>
       </div>
 
-      {/* 4. Action Buttons Stack (Custom Site on top of Reset, same width) */}
+      {/* 5. Action Buttons Stack (Custom Site on desktop, Reset always accessible) */}
       <div className="filter-action-stack">
         <button
-          className="btn-action-stacked"
-          onClick={() => {
-            setMobileFiltersOpen(false);
-            setCustomModalOpen(true);
-          }}
+          className="btn-action-stacked btn-custom-desktop"
+          onClick={() => setCustomModalOpen(true)}
           title="Fetch & Choose Custom Global Site Location"
         >
           Custom Site
@@ -156,11 +140,10 @@ export const FilterBar = () => {
           onClick={resetFilters}
           title="Reset All Filters"
         >
-          Reset Filters
+          <span className="desktop-only-inline">Reset Filters</span>
+          <span className="mobile-only-inline">Reset</span>
         </button>
       </div>
-
-      </div>
-    </>
+    </div>
   );
 };

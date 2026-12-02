@@ -9,8 +9,6 @@ export const BottomBar = () => {
   const setActiveSiteIndex = useStore((s) => s.setActiveSiteIndex);
   const navigateCarousel = useStore((s) => s.navigateCarousel);
   const pickRandomSite = useStore((s) => s.pickRandomSite);
-  const mobileFiltersOpen = useStore((s) => s.mobileFiltersOpen);
-  const setMobileFiltersOpen = useStore((s) => s.setMobileFiltersOpen);
   const setCustomModalOpen = useStore((s) => s.setCustomModalOpen);
 
   const total = filteredSites.length;
@@ -90,20 +88,10 @@ export const BottomBar = () => {
       <span className="pill-divider mobile-only-nav">|</span>
       <button
         type="button"
-        className={`btn-text-action mobile-only-nav btn-dock-pill ${mobileFiltersOpen ? 'active' : ''}`}
-        onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
-      >
-        Filters
-      </button>
-      <button
-        type="button"
         className="btn-text-action mobile-only-nav btn-dock-pill btn-dock-primary"
-        onClick={() => {
-          setMobileFiltersOpen(false);
-          setCustomModalOpen(true);
-        }}
+        onClick={() => setCustomModalOpen(true)}
       >
-        + Site
+        Custom Site
       </button>
 
       <span className="pill-divider">|</span>
